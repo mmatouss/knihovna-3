@@ -6,6 +6,7 @@ import { useBackClose } from './hooks/useBackClose';
 import { ShelfManager } from './components/ShelfManager';
 import { ShelfSelect } from './components/ShelfSelect';
 import { ShelvesView } from './components/ShelvesView';
+import { OverviewView } from './components/OverviewView';
 import { enrichBook, fetchBookByIsbn, lookupBookByIsbn } from './services/bookApi';
 import { BarcodeScanner } from './components/BarcodeScanner';
 import { ManualIsbnInput } from './components/ManualIsbnInput';
@@ -20,7 +21,7 @@ import { BatchLiveBar, BatchSessionPanel } from './components/BatchSessionPanel'
 import { playFeedback, unlockAudio } from './utils/feedback';
 import { looksLikeBookCode, normalizeIsbn } from './utils/isbn';
 import { copiesLabel, findBookByIsbn, findOtherEditions, getCopies } from './utils/bookMatching';
-import { Camera, Keyboard, Library, CheckCircle2, AlertCircle, LibraryBig } from 'lucide-react';
+import { Camera, Keyboard, Library, CheckCircle2, AlertCircle, LibraryBig, LayoutDashboard } from 'lucide-react';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ScanMode>('camera');
@@ -49,11 +50,15 @@ export function App() {
   const [showShelfManager, setShowShelfManager] = useState(false);
   // Regál vybraný v knihovně ('all' = vše) – nastaví ho i klepnutí na regál v záložce Regály.
   const [libraryShelf, setLibraryShelf] = useState('all');
+  // Otevření Knihovny s přednastaveným filtrem (z Přehledu); `n` vynutí nové otevření seznamu.
+  const [libraryPreset, setLibraryPreset] = useState<{ missingOnly: boolean; n: number }>({ missingOnly: false, n: 0 });
   // Výběr knih pro regál (tlačítko „+ Přidat knihy“ v záložce Regály).
   const [pickForShelfId, setPickForShelfId] = useState<string | null>(null);
   /** Přepnutí záložky (zruší rozpracovaný výběr knih pro regál). */
   const switchTab = (tab: ScanMode) => {
     setPickForShelfId(null);
+    // Přednastavený filtr z Přehledu platí jen pro jedno otevření Knihovny.
+    setLibraryPreset((prev) => (prev.missingOnly ? { ...prev, missingOnly: false } : prev));
     setActiveTab(tab);
   };
   // Tlačítko Zpět na telefonu: z jiné záložky vrátí na skener (neopustí aplikaci).
@@ -588,7 +593,18 @@ export function App() {
         )}
 
         {/* Desktop Tab Selector */}
-        <div className="hidden sm:flex bg-slate-200/50 dark:bg-slate-800/80 p-1 rounded-full max-w-xl mx-auto border border-slate-200/70 dark:border-slate-700">
+        <div className="hidden sm:flex bg-slate-200/50 dark:bg-slate-800/80 p-1 rounded-full max-w-2xl mx-auto border border-slate-200/70 dark:border-slate-700">
+          <button
+            onClick={() => switchTab('overview')}
+            className={`flex-1 py-2 rounded-full text-xs font-semibold flex items-center justify-center space-x-2 transition-all ${
+              activeTab === 'overview'
+                ? 'bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 shadow-sm'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <LayoutDashboard className="w-4 h-4" />
+            <span>Přehled</span>
+          </button>
           <button
             onClick={() => switchTab('camera')}
             className={`flex-1 py-2 rounded-full text-xs font-semibold flex items-center justify-center space-x-2 transition-all ${
@@ -782,6 +798,30 @@ export function App() {
             </div>
           )}
 
+          {activeTab === 'overview' && (
+            <OverviewView
+              books={books}
+              shelves={shelves}
+              onOpenBook={(book) => openBook(book)}
+              onOpenShelf={(key) => {
+                setLibraryShelf(key);
+                switchTab('list');
+                window.scrollTo(0, 0);
+              }}
+              onOpenMissing={() => {
+                setLibraryShelf('all');
+                switchTab('list');
+                // Až po switchTab (ten přednastavení maže) – poslední nastavení vyhraje.
+                setLibraryPreset((prev) => ({ missingOnly: true, n: prev.n + 1 }));
+                window.scrollTo(0, 0);
+              }}
+              onGoTo={(tab) => {
+                switchTab(tab);
+                window.scrollTo(0, 0);
+              }}
+            />
+          )}
+
           {activeTab === 'shelves' && (
             <ShelvesView
               shelves={shelves}
@@ -806,6 +846,8 @@ export function App() {
 
           {activeTab === 'list' && (
             <BookList
+              key={libraryPreset.n}
+              presetMissingOnly={libraryPreset.missingOnly}
               books={books}
               shelves={shelves}
               onManageShelves={() => setShowShelfManager(true)}
@@ -829,12 +871,13 @@ export function App() {
 
       {/* Mobile Bottom Navigation Bar */}
       <nav className="fixed bottom-0 left-0 right-0 z-40 bg-slate-50/90 dark:bg-slate-900/90 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800 sm:hidden px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-        <div className="max-w-md mx-auto flex items-center justify-around gap-1">
+        <div className="max-w-md mx-auto flex items-center justify-around gap-0.5">
           {([
+            ['overview', LayoutDashboard, 'Přehled'],
             ['camera', Camera, 'Skener'],
             ['manual', Keyboard, 'Ručně'],
             ['shelves', LibraryBig, 'Regály'],
-            ['list', Library, `Knihovna (${books.length})`],
+            ['list', Library, 'Knihovna'],
           ] as const).map(([tab, Icon, label]) => {
             const active = activeTab === tab;
             return (
@@ -842,16 +885,23 @@ export function App() {
                 key={tab}
                 onClick={() => switchTab(tab)}
                 aria-current={active ? 'page' : undefined}
-                className={`flex-1 min-w-0 flex flex-col items-center gap-0.5 px-1 transition-colors ${
+                aria-label={tab === 'list' ? `Knihovna, ${books.length} knih` : undefined}
+                className={`flex-1 min-w-0 flex flex-col items-center gap-0.5 px-0.5 transition-colors ${
                   active ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 <span
-                  className={`px-4 py-1 rounded-full transition-colors ${
+                  className={`relative px-3.5 narrow:px-2.5 py-1 rounded-full transition-colors ${
                     active ? 'bg-indigo-100 dark:bg-indigo-900/60' : ''
                   }`}
                 >
                   <Icon className="w-5 h-5" />
+                  {/* Počet knih jako odznak (text by se na úzký displej nevešel) */}
+                  {tab === 'list' && books.length > 0 && (
+                    <span className="absolute -top-1 right-0 min-w-[1.1rem] px-1 rounded-full bg-indigo-600 text-white text-[9px] font-bold leading-[1.1rem] text-center tabular-nums">
+                      {books.length > 999 ? '999+' : books.length}
+                    </span>
+                  )}
                 </span>
                 <span className={`text-[11px] whitespace-nowrap ${active ? 'font-semibold' : 'font-medium'}`}>{label}</span>
               </button>
