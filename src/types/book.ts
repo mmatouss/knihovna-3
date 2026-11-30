@@ -58,9 +58,10 @@ export interface BatchItem {
    * skipped  = kniha už v knihovně byla → přeskočeno
    * notFound = uloženo, ale údaje se nenašly (doplnit ručně)
    * moved    = kniha už v knihovně byla → přesunuta do regálu vybraného ve skeneru
+   * notIsbn  = čárový kód nebyl ISBN (např. 859… na časopisu)
    * error    = chyba
    */
-  status: 'pending' | 'added' | 'copy' | 'skipped' | 'notFound' | 'moved' | 'error';
+  status: 'pending' | 'added' | 'copy' | 'skipped' | 'notFound' | 'moved' | 'notIsbn' | 'error';
   bookId?: string;
   title?: string;
   authors?: string[];

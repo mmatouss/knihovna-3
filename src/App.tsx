@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import type { BatchItem, Book, ScanMode, Shelf } from './types/book';
 import { useBookStorage } from './hooks/useBookStorage';
 import { useShelves } from './hooks/useShelves';
+import { useBackClose } from './hooks/useBackClose';
 import { ShelfManager } from './components/ShelfManager';
 import { ShelfSelect } from './components/ShelfSelect';
 import { ShelvesView } from './components/ShelvesView';
@@ -55,6 +56,9 @@ export function App() {
     setPickForShelfId(null);
     setActiveTab(tab);
   };
+  // Tlačítko Zpět na telefonu: z jiné záložky vrátí na skener (neopustí aplikaci).
+  useBackClose(activeTab !== 'camera', () => switchTab('camera'));
+  useBackClose(showShelfManager, () => setShowShelfManager(false));
   const pickForShelf = shelves.find((s) => s.id === pickForShelfId) ?? null;
 
   /** Hromadné přesunutí knih do regálu (s možností vrátit). */
@@ -145,6 +149,9 @@ export function App() {
 
   // Fotka obálky ze skeneru čekající na rozpoznání AI (null = okno zavřené).
   const [aiPhoto, setAiPhoto] = useState<Blob | null>(null);
+  // Zpět zavře okno s výsledky AI / detail knihy.
+  useBackClose(aiPhoto !== null, () => setAiPhoto(null));
+  useBackClose(selectedBook !== null, () => setSelectedBook(null));
 
   const handleCoverPick = (candidate: BookCandidate, photoUrl?: string) => {
     const book = newBookWithoutIsbn({
@@ -290,7 +297,7 @@ export function App() {
 
     // Čárový kód, který není ISBN (např. 859… na časopisu) – nic nehledáme.
     if (!looksLikeBookCode(clean)) {
-      updateBatchItem(itemId, { status: 'error' });
+      updateBatchItem(itemId, { status: 'notIsbn' });
       playFeedback('error', soundOn);
       return;
     }

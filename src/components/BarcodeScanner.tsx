@@ -3,6 +3,7 @@ import { BrowserMultiFormatReader } from '@zxing/browser';
 import { BarcodeFormat, DecodeHintType } from '@zxing/library';
 import { SwitchCamera, AlertTriangle, RefreshCw, Zap, ZapOff, ScanText, Keyboard, Sparkles, Check, X } from 'lucide-react';
 import { normalizeIsbn } from '../utils/isbn';
+import { useBackClose } from '../hooks/useBackClose';
 import { OCR_VARIANTS, preloadIsbnOcr, readIsbnFromImage } from '../services/isbnOcr';
 
 interface BarcodeScannerProps {
@@ -153,6 +154,9 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({ onScanSuccess, i
     // Po pauze (zavření detailu knihy) nehlásit znovu kód, který je pořád v záběru.
     if (!paused && lastScannedRef.current) lastScannedRef.current.time = Date.now();
   }, [isPaused, coverMode]);
+
+  // Zpět (telefon) ukončí focení obálky.
+  useBackClose(coverMode, () => setCoverMode(false));
 
   // Při focení obálky: stránka pod kamerou se neposouvá, Esc = zrušit.
   useEffect(() => {

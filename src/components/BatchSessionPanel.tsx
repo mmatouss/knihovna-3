@@ -22,6 +22,7 @@ const STATUS: Record<BatchItem['status'], { label: string; className: string }> 
   copy: { label: '+1 výtisk', className: 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200' },
   skipped: { label: 'Už v knihovně', className: 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300' },
   notFound: { label: 'Bez údajů', className: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200' },
+  notIsbn: { label: 'Není ISBN', className: 'bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-200' },
   moved: { label: 'Do regálu', className: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200' },
   error: { label: 'Chyba', className: 'bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-200' },
 };

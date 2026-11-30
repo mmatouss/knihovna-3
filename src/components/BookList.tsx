@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import type { Book, Shelf } from '../types/book';
 import { ShelfBadge } from './ShelfBadge';
+import { useBackClose } from '../hooks/useBackClose';
 import {
   Search,
   Download,
@@ -121,9 +122,14 @@ export const BookList: React.FC<BookListProps> = ({
     setSelectMode(false);
     if (pickForShelf) onPickDone?.();
   };
+  // Zpět (telefon) ukončí výběr knih.
+  useBackClose(selecting, () => finishSelecting());
+
   const moveSelected = (shelfId: string | undefined, created?: Shelf) => {
-    if (selected.size === 0 || !onMoveBooks) return;
-    onMoveBooks([...selected], shelfId, created);
+    // Jen knihy, které jsou vidět – vybrané a pak skryté hledáním/filtrem se nepřesunou.
+    const ids = visibleBooks.filter((b) => selected.has(b.id)).map((b) => b.id);
+    if (ids.length === 0 || !onMoveBooks) return;
+    onMoveBooks(ids, shelfId, created);
     finishSelecting();
   };
   const [searchQuery, setSearchQuery] = useState('');
@@ -272,6 +278,8 @@ export const BookList: React.FC<BookListProps> = ({
   // Při výběru knih pro regál nenabízíme knihy, které už v něm jsou.
   const visibleBooks = pickForShelf ? filteredBooks.filter((b) => b.shelfId !== pickForShelf.id) : filteredBooks;
   const allVisibleSelected = visibleBooks.length > 0 && visibleBooks.every((b) => selected.has(b.id));
+  // Počet vybraných mezi zobrazenými knihami (to, co se opravdu přesune).
+  const selectedCount = visibleBooks.filter((b) => selected.has(b.id)).length;
 
   const isFiltering = activeFilterCount > 0 || searchQuery.trim() !== '' || activeShelf !== 'all';
   const totalCopies = books.reduce((sum, b) => sum + getCopies(b), 0);
@@ -768,10 +776,10 @@ export const BookList: React.FC<BookListProps> = ({
       {/* Lišta hromadného výběru – nad spodní navigací */}
       {selecting && (
         <div className="fixed left-0 right-0 z-[41] bottom-[calc(4.25rem+env(safe-area-inset-bottom))] sm:bottom-4 px-3 anim-sheet">
-          <div className="max-w-xl mx-auto p-2.5 rounded-2xl bg-slate-900 text-white shadow-2xl space-y-2">
+          <div className="max-w-xl mx-auto p-2.5 rounded-2xl bg-slate-900 dark:bg-slate-700 dark:ring-1 dark:ring-white/15 text-white shadow-2xl space-y-2">
             <div className="flex items-center gap-2">
               <span className="pl-1.5 text-sm font-semibold whitespace-nowrap" aria-live="polite">
-                {selected.size} {selected.size === 1 ? 'vybraná' : selected.size >= 2 && selected.size <= 4 ? 'vybrané' : 'vybraných'}
+                {selectedCount} {selectedCount === 1 ? 'vybraná' : selectedCount >= 2 && selectedCount <= 4 ? 'vybrané' : 'vybraných'}
               </span>
               <button
                 type="button"
@@ -793,7 +801,7 @@ export const BookList: React.FC<BookListProps> = ({
             {pickForShelf ? (
               <button
                 type="button"
-                disabled={selected.size === 0}
+                disabled={selectedCount === 0}
                 onClick={() => moveSelected(pickForShelf.id)}
                 className="w-full px-3.5 py-3 rounded-xl bg-white text-slate-900 text-sm font-semibold disabled:opacity-40 truncate"
               >
@@ -802,7 +810,7 @@ export const BookList: React.FC<BookListProps> = ({
             ) : (
               <select
                 value=""
-                disabled={selected.size === 0}
+                disabled={selectedCount === 0}
                 aria-label="Přesunout vybrané knihy do regálu"
                 onChange={(e) => {
                   const v = e.target.value;
@@ -815,7 +823,7 @@ export const BookList: React.FC<BookListProps> = ({
                 }}
                 className="w-full px-3.5 py-3 rounded-xl bg-white text-slate-900 text-sm font-semibold disabled:opacity-40 cursor-pointer"
               >
-                <option value="">{selected.size === 0 ? 'Klepnutím vyberte knihy…' : 'Přesunout do regálu…'}</option>
+                <option value="">{selectedCount === 0 ? 'Klepnutím vyberte knihy…' : 'Přesunout do regálu…'}</option>
                 {shelves.map((sh) => (
                   <option key={sh.id} value={sh.id}>
                     {sh.name}
