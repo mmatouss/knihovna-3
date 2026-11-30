@@ -3,16 +3,17 @@ import type { Shelf } from '../types/book';
 
 const SHELVES_STORAGE_KEY = 'knihovnik_shelves_v1';
 
-/** Barvy regálů – dobře čitelné ve světlém i tmavém režimu. */
+/** Barvy regálů. Barva nikdy nenese informaci sama – vždy je u ní i název regálu. */
 export const SHELF_COLORS = [
-  '#2f7d5b', // zelená
-  '#2c6fb7', // modrá
-  '#b4532a', // cihlová
-  '#8a4fb5', // fialová
-  '#c28a12', // okrová
-  '#c2416b', // malinová
-  '#2a8a94', // petrolejová
-  '#6b6f7a', // šedá
+  // Ověřená paleta (dobře rozlišitelná i pro barvoslepé), v pevném pořadí.
+  '#257de0', // modrá
+  '#f47230', // oranžová
+  '#00b894', // tyrkysová
+  '#f2a600', // žlutá
+  '#ee7fac', // růžová
+  '#008a17', // zelená
+  '#6a4ce2', // fialová
+  '#ec4647', // červená
 ];
 
 /** Návrhy pro rychlý začátek, když knihovna ještě žádné regály nemá. */

@@ -90,6 +90,8 @@ interface BookListProps {
   pickForShelf?: Shelf | null;
   /** Výběr pro regál skončil (přidáno nebo zrušeno). */
   onPickDone?: () => void;
+  /** Otevřít rovnou s filtrem „Chybí údaje“ (z Přehledu). */
+  presetMissingOnly?: boolean;
 }
 
 export const BookList: React.FC<BookListProps> = ({
@@ -105,6 +107,7 @@ export const BookList: React.FC<BookListProps> = ({
   onCreateShelf,
   pickForShelf,
   onPickDone,
+  presetMissingOnly = false,
 }) => {
   // Hromadný výběr knih (tlačítko „Vybrat“, nebo výběr pro regál ze záložky Regály).
   const [selectMode, setSelectMode] = useState(false);
@@ -168,8 +171,8 @@ export const BookList: React.FC<BookListProps> = ({
     }
   };
   const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
-  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
-  const [showFilters, setShowFilters] = useState(false);
+  const [filters, setFilters] = useState<Filters>(() => ({ ...EMPTY_FILTERS, missingData: presetMissingOnly }));
+  const [showFilters, setShowFilters] = useState(presetMissingOnly);
 
   const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) =>
     setFilters((prev) => ({ ...prev, [key]: value }));
